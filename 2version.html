@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Editor de Texto </title>
+<style>
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial;}
+    body{background:#0f172a;color:#e6eef8;padding:20px}
+    .card{background:#0b1220;border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(2,6,23,.6);max-width:1000px;margin:12px auto}
+    textarea{width:100%;height:180px;border-radius:8px;padding:12px;border:1px solid #223042;background:#071026;color:#e6eef8;resize:vertical}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    button{background:#0ea5a3;border:none;color:#042022;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .muted{color:#9fb0c4;font-size:13px}
+    .output{background:#051226;padding:12px;border-radius:8px;margin-top:12px;border:1px solid #123447}
+    input[type=text]{padding:8px;border-radius:8px;border:1px solid #223042;background:#071026;color:#e6eef8}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:12px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    .label{font-size:13px;color:#88b2c9;margin-bottom:6px}
+    .small{font-size:13px}
+  </style>
+</head>
+<body>
+
+<h2>Editor de Texto</h2>
+
+<textarea id="texto" rows="12" cols="70" oninput="actualizarContadores()"></textarea>
+<br><br>
+
+
+<button onclick="negrita()">Negrita</button>
+<button onclick="cursiva()">Cursiva</button>
+<button onclick="subrayado()">Subrayado</button>
+
+<button onclick="aumentarTamano()">A+</button>
+<button onclick="disminuirTamano()">A-</button>
+
+<input type="color" id="colorPicker" onchange="cambiarColor()">
+
+<button onclick="alinear('left')">Izquierda</button>
+<button onclick="alinear('center')">Centro</button>
+<button onclick="alinear('right')">Derecha</button>
+
+<button onclick="quitarFormato()">Quitar Formato</button>
+
+<button onclick="seleccionarTodo()">Seleccionar Todo</button>
+<button onclick="limpiar()">Limpiar</button>
+
+<button onclick="mayus()">MAYÚSCULAS</button>
+<button onclick="minus()">minúsculas</button>
+
+<br><br>
+
+
+<button onclick="copiar()">Copiar</button>
+<button onclick="pegar()">Pegar</button>
+<button onclick="cortar()">Cortar</button>
+
+<br><br>
+
+
+<button onclick="mostrar(contarPalabras(get()))">Palabras</button>
+<button onclick="mostrar(contarSignos(get()))">Signos</button>
+<button onclick="mostrar(contarVocales(get()))">Vocales</button>
+<button onclick="mostrar(contarConsonantes(get()))">Consonantes</button>
+<button onclick="mostrar(contarDigitos(get()))">Dígitos</button>
+<button onclick="mostrar(palabrasMayus(get()))">Mayús Inicial</button>
+<button onclick="mostrar(palabrasMinus(get()))">Minús Inicial</button>
+<button onclick="mostrar(contarParrafos(get()))">Párrafos</button>
+<button onclick="mostrar(invertirTexto(get()))">Invertir</button>
+<button onclick="mostrar(contarCaracteres(get()))">Total Caracteres</button>
+
+<br><br>
+
+<input id="buscar" placeholder="Palabra a buscar">
+<button onclick="buscarPal()">Buscar</button>
+
+<br><br>
+
+<input id="car" maxlength="1" placeholder="Carácter">
+<button onclick="buscarCar()">Contar Caracter</button>
+
+<br><br>
+
+<input id="frag" placeholder="Agregar texto">
+<button onclick="agregarInicioBtn()">Agregar Inicio</button>
+<button onclick="agregarFinalBtn()">Agregar Final</button>
+
+<h3>Resultado:</h3>
+<div id="resultado"></div>
+
+<h3>Contadores en Tiempo Real:</h3>
+<div id="live">Palabras: 0 | Caracteres: 0</div>
+
+<script>
+
+function get(){ return document.getElementById("texto").value; }
+function set(v){ document.getElementById("texto").value = v; }
+function mostrar(v){ document.getElementById("resultado").innerText = v; }
+
+
+function actualizarContadores(){
+    var t = get();
+    document.getElementById("live").innerText =
+        "Palabras: " + contarPalabras(t) + " | Caracteres: " + contarCaracteres(t);
+}
+
+
+function negrita(){
+    var t = document.getElementById("texto");
+    t.style.fontWeight = t.style.fontWeight === "bold" ? "normal" : "bold";
+}
+
+function cursiva(){
+    var t = document.getElementById("texto");
+    t.style.fontStyle = t.style.fontStyle === "italic" ? "normal" : "italic";
+}
+
+function subrayado(){
+    var t = document.getElementById("texto");
+    t.style.textDecoration = (t.style.textDecoration === "underline") ? "none" : "underline";
+}
+
+var size = 16;
+function aumentarTamano(){
+    size++;
+    document.getElementById("texto").style.fontSize = size + "px";
+}
+function disminuirTamano(){
+    size--;
+    document.getElementById("texto").style.fontSize = size + "px";
+}
+
+function cambiarColor(){
+    var color = document.getElementById("colorPicker").value;
+    document.getElementById("texto").style.color = color;
+}
+
+function alinear(tipo){
+    document.getElementById("texto").style.textAlign = tipo;
+}
+
+function quitarFormato(){
+    var t = document.getElementById("texto");
+    t.style = "";
+}
+
+function seleccionarTodo(){
+    var t = document.getElementById("texto");
+    t.select();
+}
+
+function limpiar(){
+    set("");
+    actualizarContadores();
+}
+
+function mayus(){ set(get().toUpperCase()); actualizarContadores(); }
+function minus(){ set(get().toLowerCase()); actualizarContadores(); }
+
+
+function copiar(){
+    var t = document.getElementById("texto");
+    t.select();
+    document.execCommand("copy");
+}
+
+async function pegar(){
+    let txt = await navigator.clipboard.readText();
+    set(get() + txt);
+    actualizarContadores();
+}
+
+function cortar(){
+    var t = document.getElementById("texto");
+    t.select();
+    document.execCommand("cut");
+    actualizarContadores();
+}
+
+
+function contarPalabras(texto){
+    var count=0, dentro=false;
+    for(var i=0;i<texto.length;i++){
+        var c=texto[i];
+        if(c!=" " && c!="\n"){
+            if(!dentro){ count++; dentro=true; }
+        } else dentro=false;
+    }
+    return count;
+}
+
+function contarSignos(texto){
+    var signos=['.',',',';',':','!','?','¿','¡','"'];
+    var count=0;
+    for(var i=0;i<texto.length;i++)
+        for(var j=0;j<signos.length;j++)
+            if(texto[i]===signos[j]) count++;
+    return count;
+}
+
+function contarVocales(texto){
+    var v=['a','e','i','o','u','A','E','I','O','U'], count=0;
+    for(var i=0;i<texto.length;i++)
+        for(var j=0;j<v.length;j++)
+            if(texto[i]===v[j]) count++;
+    return count;
+}
+
+function contarConsonantes(texto){
+    var v=['a','e','i','o','u','A','E','I','O','U'], count=0;
+    for(var i=0;i<texto.length;i++){
+        var c=texto[i], esV=false;
+        if((c>='A'&&c<='Z')||(c>='a'&&c<='z')){
+            for(var j=0;j<v.length;j++) if(c===v[j]) esV=true;
+            if(!esV) count++;
+        }
+    }
+    return count;
+}
+
+function contarDigitos(texto){
+    var count=0;
+    for(var i=0;i<texto.length;i++)
+        if(texto[i]>='0' && texto[i]<='9') count++;
+    return count;
+}
+
+function palabrasMayus(texto){
+    var n=true, count=0;
+    for(var i=0;i<texto.length;i++){
+        var c=texto[i];
+        if(c!=" " && c!="\n"){
+            if(n && c>='A' && c<='Z') count++;
+            n=false;
+        } else n=true;
+    }
+    return count;
+}
+
+function palabrasMinus(texto){
+    var n=true, count=0;
+    for(var i=0;i<texto.length;i++){
+        var c=texto[i];
+        if(c!=" " && c!="\n"){
+            if(n && c>='a' && c<='z') count++;
+            n=false;
+        } else n=true;
+    }
+    return count;
+}
+
+function contarParrafos(texto){
+    if(texto.length===0) return 0;
+    var count=1;
+    for(var i=0;i<texto.length;i++)
+        if(texto[i]==="\n") count++;
+    return count;
+}
+
+function invertirTexto(texto){
+    var n="";
+    for(var i=texto.length-1;i>=0;i--) n+=texto[i];
+    return n;
+}
+
+function contarCaracteres(texto){
+    return texto.length;
+}
+
+function buscarPalabra(texto,p){
+    var act="";
+    for(var i=0;i<texto.length;i++){
+        var c=texto[i];
+        if(c!=" " && c!="\n"){ act+=c; }
+        else{ if(act===p) return true; act=""; }
+    }
+    return (act===p);
+}
+
+function contarCaracter(texto,c){
+    var count=0;
+    for(var i=0;i<texto.length;i++)
+        if(texto[i]===c) count++;
+    return count;
+}
+
+function caracteresPares(texto){
+    var count=0;
+    for(var i=0;i<texto.length;i++)
+        if(i%2===0) count++;
+    return count;
+}
+
+function caracteresImpares(texto){
+    var count=0;
+    for(var i=0;i<texto.length;i++)
+        if(i%2!==0) count++;
+    return count;
+}
+
+function agregarInicio(texto,frag){ return frag+" "+texto; }
+function agregarFinal(texto,frag){ return texto+" "+frag; }
+
+
+function buscarPal(){
+    var p=document.getElementById("buscar").value;
+    mostrar( buscarPalabra(get(),p) ? "Sí existe" : "No existe" );
+}
+
+function buscarCar(){
+    var c=document.getElementById("car").value;
+    mostrar( contarCaracter(get(),c) );
+}
+
+function agregarInicioBtn(){
+    var f=document.getElementById("frag").value;
+    mostrar( agregarInicio(get(),f) );
+}
+
+function agregarFinalBtn(){
+    var f=document.getElementById("frag").value;
+    mostrar( agregarFinal(get(),f) );
+}
+</script>
+
+</body>
+</html>
+ 
